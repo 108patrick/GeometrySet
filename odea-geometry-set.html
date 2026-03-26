@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O'Dea Mathematics · Geometry Set</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,600;0,700;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ffffff;--surface:#f7fafa;--border:#e2eeee;
+  --teal:#0eb8b8;--teal-light:#e6f9f9;--teal-fill:rgba(14,184,184,0.13);
+  --ink:#1a2e2e;--muted:#7a9a9a;--grey:#c8d8d8;
+  --red:#e05a6a;--amber:#e8a020;--green:#2eaa6e;--purple:#7a5cca;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'DM Mono',monospace;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;height:100vh;}
+
+/* ── HEADER ── */
+header{background:var(--bg);border-bottom:2px solid var(--teal);padding:.6rem 1.4rem;display:flex;align-items:center;gap:1.2rem;flex-shrink:0;}
+header h1{font-family:'Spectral',serif;font-size:1.25rem;font-weight:700;color:var(--teal);letter-spacing:-.01em;white-space:nowrap;}
+header h1 span{color:var(--ink);font-weight:400;font-style:italic;}
+.hd{width:1px;height:22px;background:var(--border);flex-shrink:0;}
+.hbrand{font-family:'Spectral',serif;font-size:.9rem;font-weight:400;color:var(--muted);}
+.hbrand em{font-style:italic;color:var(--teal);}
+.htag{margin-left:auto;font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);border:1px solid var(--border);padding:.22rem .6rem;border-radius:2px;white-space:nowrap;}
+
+/* ── TOOLBAR ── */
+#toolbar{background:var(--surface);border-bottom:1px solid var(--border);padding:.3rem 1rem;display:flex;align-items:center;gap:4px;flex-wrap:wrap;flex-shrink:0;}
+.tgroup{display:flex;align-items:center;gap:3px;}
+.tsep{width:1px;height:22px;background:var(--border);margin:0 6px;}
+.tlabel{font-size:.55rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:0 4px;align-self:flex-end;padding-bottom:6px;}
+.tbtn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 10px;border-radius:3px;cursor:pointer;border:1px solid var(--border);background:var(--bg);color:var(--muted);font-size:.6rem;font-family:'DM Mono',monospace;letter-spacing:.05em;transition:all .15s;user-select:none;min-width:52px;}
+.tbtn:hover{border-color:var(--teal);color:var(--teal);background:var(--teal-light);}
+.tbtn.active{background:var(--teal-fill);border-color:var(--teal);color:var(--teal);}
+.ti{width:20px;height:20px;flex-shrink:0;}
+.act-btn{padding:4px 10px;border-radius:3px;cursor:pointer;background:var(--bg);border:1px solid var(--border);color:var(--muted);font-size:.6rem;font-family:'DM Mono',monospace;transition:all .15s;}
+.act-btn:hover{border-color:var(--teal);color:var(--teal);background:var(--teal-light);}
+.exp-btn:hover{border-color:var(--green) !important;color:var(--green) !important;}
+
+/* ── OPTIONS ── */
+#options{background:var(--bg);border-bottom:1px solid var(--border);padding:4px 14px;display:flex;gap:14px;align-items:center;font-size:.6rem;color:var(--muted);font-family:'DM Mono',monospace;flex-wrap:wrap;flex-shrink:0;}
+#options label{display:flex;align-items:center;gap:5px;cursor:pointer;}
+#options input[type=range]{width:70px;accent-color:var(--teal);}
+#options input[type=checkbox]{accent-color:var(--teal);}
+.osep{width:1px;height:16px;background:var(--border);}
+#tool-hint{color:var(--muted);font-style:italic;}
+.osel{background:var(--bg);border:1px solid var(--border);color:var(--ink);padding:2px 6px;border-radius:2px;font-size:.6rem;font-family:'DM Mono',monospace;cursor:pointer;}
+.osel:focus{outline:1px solid var(--teal);}
+#snap-geo-label{color:var(--teal);}
+
+/* ── CANVAS WRAP ── */
+#canvas-wrap{flex:1;position:relative;overflow:hidden;}
+#canvas-wrap::before{content:'';position:absolute;inset:0;background:#fff;pointer-events:none;z-index:0;}
+#canvas-wrap::after{content:'';position:absolute;inset:0;background-image:repeating-linear-gradient(0deg,transparent,transparent 19px,rgba(14,184,184,.07) 19px,rgba(14,184,184,.07) 20px),repeating-linear-gradient(90deg,transparent,transparent 19px,rgba(14,184,184,.07) 19px,rgba(14,184,184,.07) 20px);pointer-events:none;z-index:1;}
+#main-canvas{position:absolute;top:0;left:0;width:100%;height:100%;z-index:2;}
+#overlay-canvas{position:absolute;top:0;left:0;width:100%;height:100%;z-index:3;}
+#tool-svg{position:absolute;top:0;left:0;width:100%;height:100%;z-index:10;pointer-events:none;}
+#tool-svg .draggable{pointer-events:all;cursor:grab;}
+#tool-svg .draggable:active{cursor:grabbing;}
+
+/* ── CONSTRUCTIONS PANEL ── */
+#cpanel{position:absolute;top:12px;right:12px;z-index:20;background:var(--bg);border:1px solid var(--border);border-top:2px solid var(--teal);border-radius:3px;width:168px;box-shadow:0 2px 12px rgba(14,184,184,.08);}
+#cpanel-head{padding:8px 12px;font-family:'Spectral',serif;font-size:.9rem;font-weight:600;color:var(--teal);border-bottom:1px solid var(--border);}
+.c-btn{display:block;width:100%;padding:6px 12px;background:none;border:none;border-bottom:1px solid var(--border);cursor:pointer;font-size:.6rem;font-family:'DM Mono',monospace;color:var(--muted);text-align:left;transition:all .12s;letter-spacing:.03em;}
+.c-btn:last-child{border-bottom:none;}
+.c-btn:hover{background:var(--teal-light);color:var(--teal);padding-left:16px;}
+.c-btn::before{content:'▸ ';opacity:.4;}
+
+/* ── WATERMARK ── */
+#watermark{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:5;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:3px;opacity:.12;}
+#watermark .wm-rule{width:90px;height:1px;background:var(--teal);}
+#watermark .wm-main{font-family:'Spectral',serif;font-size:1.1rem;font-weight:700;color:var(--teal);letter-spacing:.02em;white-space:nowrap;}
+#watermark .wm-sub{font-family:'DM Mono',monospace;font-size:.52rem;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);}
+
+/* ── SNAP BADGE ── */
+#snap-badge{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:30;background:var(--teal);color:#fff;padding:3px 12px;border-radius:2px;font-size:.58rem;font-family:'DM Mono',monospace;pointer-events:none;white-space:nowrap;letter-spacing:.06em;opacity:0;transition:opacity .2s;}
+#snap-badge.show{opacity:1;}
+
+/* ── STATUS BAR ── */
+#statusbar{background:var(--surface);border-top:1px solid var(--border);padding:4px 14px;font-size:.58rem;color:var(--muted);display:flex;gap:16px;align-items:center;font-family:'DM Mono',monospace;flex-shrink:0;}
+#coords{min-width:100px;color:var(--grey);}
+#status-msg{flex:1;color:var(--muted);}
+.sbtag{font-size:.52rem;letter-spacing:.1em;text-transform:uppercase;color:var(--grey);}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <h1>O'Dea <span>Mathematics</span></h1>
+  <div class="hd"></div>
+  <span class="hbrand">Geometry <em>Set</em></span>
+  <span class="htag">Interactive Tool</span>
+</header>
+
+<!-- TOOLBAR -->
+<div id="toolbar">
+  <span class="tlabel">Draw</span>
+  <div class="tgroup">
+    <button class="tbtn active" id="btn-pencil" onclick="setTool('pencil')">
+      <svg class="ti" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 17l2-6 9-9 4 4-9 9-6 2z" stroke-linejoin="round"/><path d="M5 11l4 4" opacity=".5"/></svg>Pencil
+    </button>
+    <button class="tbtn" id="btn-line" onclick="setTool('line')">
+      <svg class="ti" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><line x1="3" y1="17" x2="17" y2="3"/><circle cx="3" cy="17" r="1.6" fill="currentColor" stroke="none"/><circle cx="17" cy="3" r="1.6" fill="currentColor" stroke="none"/></svg>Ruler
+    </button>
+    <button class="tbtn" id="btn-compass" onclick="setTool('compass')">
+      <svg class="ti" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="10" cy="4" r="1.8"/><line x1="8.5" y1="5.4" x2="4" y2="18"/><line x1="11.5" y1="5.4" x2="16" y2="18"/><line x1="6" y1="12" x2="14" y2="12"/></svg>Compass
+    </button>
+    <button class="tbtn" id="btn-protractor" onclick="setTool('protractor')">
+      <svg class="ti" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 17 A8 8 0 0 1 17 17"/><line x1="10" y1="9" x2="10" y2="17"/></svg>Protractor
+    </button>
+    <button class="tbtn" id="btn-point" onclick="setTool('point')">
+      <svg class="ti" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="10" cy="10" r="3"/><line x1="10" y1="2" x2="10" y2="6"/><line x1="10" y1="14" x2="10" y2="18"/><line x1="2" y1="10" x2="6" y2="10"/><line x1="14" y1="10" x2="18" y2="10"/></svg>Point
+    </button>
+  </div>
+  <div class="tsep"></div>
+  <span class="tlabel">Set Squares</span>
+  <div class="tgroup">
+    <button class="tbtn" id="btn-ss45" onclick="toggleSS('ss45')">
+      <svg class="ti" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><polygon points="3,17 17,17 3,3"/></svg>45-45-90
+    </button>
+    <button class="tbtn" id="btn-ss30" onclick="toggleSS('ss30')">
+      <svg class="ti" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><polygon points="3,17 17,17 8,3"/></svg>30-60-90
+    </button>
+    <button class="tbtn" id="btn-straightedge" onclick="toggleSS('straightedge')">
+      <svg class="ti" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="8" width="16" height="5" rx="1"/><line x1="5" y1="8" x2="5" y2="13" stroke-width=".7" opacity=".5"/><line x1="9" y1="8" x2="9" y2="13" stroke-width=".7" opacity=".5"/><line x1="13" y1="8" x2="13" y2="13" stroke-width=".7" opacity=".5"/></svg>Edge
+    </button>
+  </div>
+  <div class="tsep"></div>
+  <div class="tgroup" style="margin-left:auto;gap:5px;">
+    <button class="act-btn" onclick="undo()">↩ Undo</button>
+    <button class="act-btn" onclick="clearAll()">✕ Clear</button>
+    <button class="act-btn exp-btn" onclick="exportPNG()">⬇ Export PNG</button>
+  </div>
+</div>
+
+<!-- OPTIONS -->
+<div id="options">
+  <span id="tool-hint">Pencil — drag to draw freehand</span>
+  <div class="osep"></div>
+  <label>Weight <input type="range" id="stroke-width" min="0.5" max="5" value="1.5" step="0.5"> <span id="sw-val">1.5</span></label>
+  <div class="osep"></div>
+  <label>Style
+    <select class="osel" id="line-style">
+      <option value="solid">Solid</option>
+      <option value="dashed">Dashed</option>
+      <option value="construction">Construction</option>
+    </select>
+  </label>
+  <div class="osep"></div>
+  <label><input type="checkbox" id="snap-grid" checked> Grid 20px</label>
+  <div class="osep"></div>
+  <label id="snap-geo-label"><input type="checkbox" id="snap-geo" checked> ⊙ Snap to geometry</label>
+  <div class="osep"></div>
+  <label id="ss-snap-label" style="display:none"><input type="checkbox" id="ss-snap" checked> Snap SS to edge</label>
+  <div class="osep"></div>
+  <label><input type="checkbox" id="show-measures" checked> Measurements</label>
+</div>
+
+<!-- CANVAS -->
+<div id="canvas-wrap">
+  <canvas id="main-canvas"></canvas>
+  <canvas id="overlay-canvas"></canvas>
+  <svg id="tool-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+
+  <!-- Watermark -->
+  <div id="watermark">
+    <div class="wm-rule"></div>
+    <div class="wm-main">O'Dea Mathematics</div>
+    <div class="wm-sub">Geometry Set</div>
+    <div class="wm-rule"></div>
+  </div>
+
+  <div id="snap-badge">⊙ endpoint</div>
+
+  <div id="cpanel">
+    <div id="cpanel-head">Constructions</div>
+    <button class="c-btn" onclick="runConstruction('bisect-segment')">Bisect a segment</button>
+    <button class="c-btn" onclick="runConstruction('bisect-angle')">Bisect an angle</button>
+    <button class="c-btn" onclick="runConstruction('perpendicular')">Perpendicular line</button>
+    <button class="c-btn" onclick="runConstruction('parallel')">Parallel lines</button>
+    <button class="c-btn" onclick="runConstruction('triangle-in-circle')">Triangle in circle</button>
+    <button class="c-btn" onclick="runConstruction('square-in-circle')">Square in circle</button>
+    <button class="c-btn" onclick="runConstruction('tangents')">Tangents to circle</button>
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div id="statusbar">
+  <span id="coords">x: —  y: —</span>
+  <span id="status-msg">Select a tool and draw, or choose a construction from the panel →</span>
+  <span class="sbtag">O'Dea Mathematics · Geometry Set</span>
+</div>
+
+<script>
+// ── Canvas setup ───────────────────────────────────────────────────────────
+const wrap = document.getElementById('canvas-wrap');
+const mc   = document.getElementById('main-canvas');
+const oc   = document.getElementById('overlay-canvas');
+const mctx = mc.getContext('2d');
+const octx = oc.getContext('2d');
+const toolSvg  = document.getElementById('tool-svg');
+const snapBadge = document.getElementById('snap-badge');
+
+function resize() {
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  const id = mctx.getImageData(0, 0, mc.width, mc.height);
+  mc.width = w; mc.height = h; oc.width = w; oc.height = h;
+  try { mctx.putImageData(id, 0, 0); } catch(e) {}
+}
+resize();
+new ResizeObserver(resize).observe(wrap);
+
+// ── O'Dea colour palette ───────────────────────────────────────────────────
+const TEAL   = '#0eb8b8';
+const INK    = '#1a2e2e';
+const MUTED  = '#7a9a9a';
+const RED    = '#e05a6a';
+const GREEN  = '#2eaa6e';
+const CONSTR = 'rgba(14,184,184,0.45)';
+
+// ── Geometry registry (for snap engine) ───────────────────────────────────
+const geo = { points: [], segments: [], circles: [] };
+function regPt(x, y, l)        { geo.points.push({ x, y, label: l || '' }); }
+function regSeg(x1, y1, x2, y2){ geo.segments.push({ x1, y1, x2, y2 }); }
+function regCirc(cx, cy, r)    { geo.circles.push({ cx, cy, r }); }
+
+// ── Snap engine ────────────────────────────────────────────────────────────
+const SNAP_R = 14;
+let snapTimer = null;
+
+function showBadge(lbl) {
+  snapBadge.textContent = '⊙ ' + lbl;
+  snapBadge.classList.add('show');
+  clearTimeout(snapTimer);
+  snapTimer = setTimeout(() => snapBadge.classList.remove('show'), 1100);
+}
+
+function d2(x1, y1, x2, y2) { return Math.sqrt((x2-x1)**2 + (y2-y1)**2); }
+
+function findSnap(mx, my) {
+  if (!document.getElementById('snap-geo').checked) return null;
+  let best = null, bd = SNAP_R;
+  function check(x, y, type, label) {
+    const d = d2(mx, my, x, y);
+    if (d < bd) { bd = d; best = { x, y, type, label }; }
+  }
+  for (const p of geo.points)   check(p.x, p.y, 'point', p.label || 'point');
+  for (const s of geo.segments) {
+    check(s.x1, s.y1, 'endpoint', 'endpoint');
+    check(s.x2, s.y2, 'endpoint', 'endpoint');
+    check((s.x1+s.x2)/2, (s.y1+s.y2)/2, 'midpoint', 'midpoint');
+  }
+  for (const c of geo.circles) {
+    check(c.cx, c.cy, 'centre', 'centre');
+    for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])
+      check(c.cx + c.r*dx, c.cy + c.r*dy, 'circpt', 'circle point');
+  }
+  // line-line intersections
+  for (let i = 0; i < geo.segments.length; i++)
+    for (let j = i+1; j < geo.segments.length; j++) {
+      const pt = segX(geo.segments[i], geo.segments[j]);
+      if (pt) check(pt.x, pt.y, 'intersection', 'intersection');
+    }
+  // line-circle intersections
+  for (const s of geo.segments) for (const c of geo.circles)
+    for (const p of lineCircleX(s, c)) check(p.x, p.y, 'intersection', 'line∩circle');
+  // circle-circle intersections
+  for (let i = 0; i < geo.circles.length; i++)
+    for (let j = i+1; j < geo.circles.length; j++)
+      for (const p of circCircX(geo.circles[i], geo.circles[j]))
+        check(p.x, p.y, 'intersection', 'circle∩circle');
+  return best;
+}
+
+function segX(a, b) {
+  const dx1=a.x2-a.x1, dy1=a.y2-a.y1, dx2=b.x2-b.x1, dy2=b.y2-b.y1;
+  const dn = dx1*dy2 - dy1*dx2;
+  if (Math.abs(dn) < 1e-10) return null;
+  const t = ((b.x1-a.x1)*dy2 - (b.y1-a.y1)*dx2) / dn;
+  return { x: a.x1 + t*dx1, y: a.y1 + t*dy1 };
+}
+function lineCircleX(s, c) {
+  const dx=s.x2-s.x1, dy=s.y2-s.y1, fx=s.x1-c.cx, fy=s.y1-c.cy;
+  const A=dx*dx+dy*dy, B=2*(fx*dx+fy*dy), C=fx*fx+fy*fy-c.r*c.r;
+  const disc = B*B - 4*A*C;
+  if (disc < 0) return [];
+  const sq = Math.sqrt(disc);
+  return [(-B-sq)/(2*A), (-B+sq)/(2*A)].map(t => ({ x: s.x1+t*dx, y: s.y1+t*dy }));
+}
+function circCircX(c1, c2) {
+  const dx=c2.cx-c1.cx, dy=c2.cy-c1.cy, d=Math.sqrt(dx*dx+dy*dy);
+  if (d > c1.r+c2.r || d < Math.abs(c1.r-c2.r) || d < 1e-10) return [];
+  const a=(c1.r*c1.r - c2.r*c2.r + d*d)/(2*d), h=Math.sqrt(Math.max(0, c1.r*c1.r - a*a));
+  const mx=c1.cx+a*dx/d, my=c1.cy+a*dy/d;
+  return [{ x: mx+h*dy/d, y: my-h*dx/d }, { x: mx-h*dy/d, y: my+h*dx/d }];
+}
+
+function drawSnapInd(ctx, s) {
+  ctx.save();
+  const col = s.type==='intersection' ? RED : s.type==='midpoint' ? GREEN : TEAL;
+  ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.setLineDash([]);
+  if (s.type==='endpoint' || s.type==='point') {
+    ctx.strokeRect(s.x-6, s.y-6, 12, 12);
+  } else if (s.type==='midpoint') {
+    ctx.beginPath(); ctx.moveTo(s.x,s.y-7); ctx.lineTo(s.x+6,s.y+5); ctx.lineTo(s.x-6,s.y+5); ctx.closePath(); ctx.stroke();
+  } else if (s.type==='centre') {
+    ctx.beginPath(); ctx.moveTo(s.x-7,s.y); ctx.lineTo(s.x+7,s.y); ctx.moveTo(s.x,s.y-7); ctx.lineTo(s.x,s.y+7); ctx.stroke();
+  } else if (s.type==='circpt') {
+    ctx.beginPath(); ctx.moveTo(s.x,s.y-7); ctx.lineTo(s.x+6,s.y); ctx.lineTo(s.x,s.y+7); ctx.lineTo(s.x-6,s.y); ctx.closePath(); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(s.x, s.y, 8, 0, Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(s.x-5,s.y-5); ctx.lineTo(s.x+5,s.y+5); ctx.moveTo(s.x+5,s.y-5); ctx.lineTo(s.x-5,s.y+5); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ── Tool state ─────────────────────────────────────────────────────────────
+let tool = 'pencil', drawing = false, startX = 0, startY = 0, lastX = 0, lastY = 0;
+let compassStep = 0, compassCx = 0, compassCy = 0;
+let protoStep = 0, prP1 = null, prP2 = null;
+let ptIdx = 0, history = [];
+const PTS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function ptLabel() { return PTS[ptIdx++ % 26]; }
+
+function snapG(v)  { return document.getElementById('snap-grid').checked ? Math.round(v/20)*20 : Math.round(v); }
+function getW()    { return parseFloat(document.getElementById('stroke-width').value); }
+function getLS()   { return document.getElementById('line-style').value; }
+function showM()   { return document.getElementById('show-measures').checked; }
+function applyLS(ctx, ls) {
+  if (ls==='dashed') ctx.setLineDash([6,5]);
+  else if (ls==='construction') ctx.setLineDash([4,4]);
+  else ctx.setLineDash([]);
+}
+function getRaw(e) {
+  const r = oc.getBoundingClientRect();
+  return [(e.touches ? e.touches[0].clientX : e.clientX) - r.left,
+          (e.touches ? e.touches[0].clientY : e.clientY) - r.top];
+}
+function resolve(rx, ry) {
+  const s = findSnap(rx, ry);
+  return s ? { x: s.x, y: s.y, snap: s } : { x: snapG(rx), y: snapG(ry), snap: null };
+}
+
+function setTool(t) {
+  tool = t; drawing = false; compassStep = 0; protoStep = 0; prP1 = null; prP2 = null;
+  octx.clearRect(0, 0, oc.width, oc.height);
+  document.querySelectorAll('.tbtn').forEach(b => b.classList.remove('active'));
+  const b = document.getElementById('btn-' + t); if (b) b.classList.add('active');
+  const hints = {
+    pencil:      'Pencil — drag to draw freehand',
+    line:        'Ruler — click & drag. Snaps to endpoints, midpoints, intersections.',
+    compass:     'Compass — click centre, drag to set radius. Snaps to geometry.',
+    protractor:  'Protractor — click vertex · ray 1 · ray 2. Angle shown automatically.',
+    point:       'Point — click to place a labelled snap target.'
+  };
+  document.getElementById('tool-hint').textContent = hints[t] || t;
+  setStatus('');
+}
+function setStatus(m) { document.getElementById('status-msg').textContent = m; }
+
+// ── History ────────────────────────────────────────────────────────────────
+function saveH() {
+  history.push({ img: mc.toDataURL(), pts: [...geo.points], segs: [...geo.segments], circs: [...geo.circles] });
+  if (history.length > 60) history.shift();
+}
+function undo() {
+  if (!history.length) return;
+  const h = history.pop();
+  const img = new Image();
+  img.onload = () => { mctx.clearRect(0,0,mc.width,mc.height); mctx.drawImage(img, 0, 0); };
+  img.src = h.img;
+  geo.points = h.pts; geo.segments = h.segs; geo.circles = h.circs;
+}
+function clearAll() {
+  saveH(); mctx.clearRect(0, 0, mc.width, mc.height);
+  geo.points = []; geo.segments = []; geo.circles = [];
+}
+
+// ── Draw helpers ───────────────────────────────────────────────────────────
+function mLine(x1,y1,x2,y2,col,w,ls) {
+  mctx.save(); mctx.strokeStyle=col||INK; mctx.lineWidth=w||getW();
+  mctx.lineCap='round'; mctx.lineJoin='round'; applyLS(mctx,ls||getLS());
+  mctx.beginPath(); mctx.moveTo(x1,y1); mctx.lineTo(x2,y2); mctx.stroke(); mctx.restore();
+}
+function mCirc(cx,cy,r,col,w,ls) {
+  mctx.save(); mctx.strokeStyle=col||INK; mctx.lineWidth=w||getW();
+  applyLS(mctx,ls||getLS());
+  mctx.beginPath(); mctx.arc(cx,cy,r,0,Math.PI*2); mctx.stroke(); mctx.restore();
+}
+function mArc(cx,cy,r,a1,a2,col,w,ls) {
+  mctx.save(); mctx.strokeStyle=col||INK; mctx.lineWidth=w||getW();
+  mctx.lineCap='round'; applyLS(mctx,ls||'solid');
+  mctx.beginPath(); mctx.arc(cx,cy,r,a1,a2); mctx.stroke(); mctx.restore();
+}
+function mDot(x,y,col,r2) {
+  mctx.save(); mctx.fillStyle=col||INK;
+  mctx.beginPath(); mctx.arc(x,y,r2||3.5,0,Math.PI*2); mctx.fill(); mctx.restore();
+}
+function mLbl(x,y,txt,col,sz) {
+  mctx.save(); mctx.font=`italic ${sz||13}px 'Spectral',serif`; mctx.fillStyle=col||INK;
+  mctx.fillText(txt,x,y); mctx.restore();
+}
+function mTxt(x,y,t,col,sz) {
+  mctx.save(); mctx.font=`${sz||10}px 'DM Mono',monospace`; mctx.fillStyle=col||MUTED;
+  mctx.fillText(t,x,y); mctx.restore();
+}
+function mPt(x,y,lbl,col) {
+  mDot(x,y,col||TEAL,3.5);
+  if (lbl) mLbl(x+7, y-5, lbl, col||TEAL, 13);
+}
+function mSq(x,y,dx,dy,s,col,w) {
+  const len=Math.sqrt(dx*dx+dy*dy)||1;
+  const ux=dx/len*s,uy=dy/len*s,vx=-dy/len*s,vy=dx/len*s;
+  mctx.save(); mctx.strokeStyle=col||INK; mctx.lineWidth=w||1; mctx.setLineDash([]);
+  mctx.beginPath(); mctx.moveTo(x+ux,y+uy); mctx.lineTo(x+ux+vx,y+uy+vy); mctx.lineTo(x+vx,y+vy);
+  mctx.stroke(); mctx.restore();
+}
+
+// ── Pointer events ─────────────────────────────────────────────────────────
+oc.style.pointerEvents = 'all';
+oc.addEventListener('mousedown', onDown);
+oc.addEventListener('mousemove', onMove);
+oc.addEventListener('mouseup',   onUp);
+oc.addEventListener('mouseleave', () => octx.clearRect(0,0,oc.width,oc.height));
+
+function onDown(e) {
+  if (e.target !== oc) return; e.preventDefault();
+  const [rx,ry] = getRaw(e); const {x,y,snap} = resolve(rx,ry);
+  if (tool==='pencil')   { saveH(); drawing=true; lastX=x; lastY=y; }
+  else if (tool==='line'){ saveH(); drawing=true; startX=x; startY=y; }
+  else if (tool==='compass') {
+    if (compassStep===0) { compassCx=x; compassCy=y; compassStep=1; drawing=true; setStatus(`Centre (${Math.round(x)},${Math.round(y)}). Drag to set radius.`); }
+  }
+  else if (tool==='point') {
+    saveH(); const l=ptLabel(); mPt(x,y,l); regPt(x,y,l); setStatus(`Point ${l} at (${Math.round(x)},${Math.round(y)})`);
+  }
+  else if (tool==='protractor') {
+    if (protoStep===0) { prP1={x,y}; protoStep=1; mDot(x,y,RED,3); regPt(x,y,''); setStatus('Vertex set. Click first ray point.'); }
+    else if (protoStep===1) { prP2={x,y}; protoStep=2; mLine(prP1.x,prP1.y,x,y,RED,getW()); setStatus('Ray 1 set. Click second ray point.'); }
+    else if (protoStep===2) {
+      saveH();
+      const a1=Math.atan2(prP2.y-prP1.y,prP2.x-prP1.x), a2=Math.atan2(y-prP1.y,x-prP1.x);
+      mLine(prP1.x,prP1.y,x,y,RED,getW());
+      let lo=Math.min(a1,a2), hi=Math.max(a1,a2);
+      if (hi-lo > Math.PI) { const t=lo; lo=hi; hi=t+Math.PI*2; }
+      mArc(prP1.x,prP1.y,30,lo,hi,RED,1,'solid');
+      let deg=(hi-lo)*180/Math.PI; if (deg>360) deg-=360;
+      const mid=(lo+hi)/2;
+      mTxt(prP1.x+44*Math.cos(mid)-6, prP1.y+44*Math.sin(mid)+4, deg.toFixed(1)+'°', RED, 10);
+      regSeg(prP1.x,prP1.y,prP2.x,prP2.y); regSeg(prP1.x,prP1.y,x,y);
+      protoStep=0; prP1=null; prP2=null; setStatus(`Angle: ${deg.toFixed(1)}°`);
+    }
+  }
+}
+
+function onMove(e) {
+  const [rx,ry] = getRaw(e);
+  octx.clearRect(0,0,oc.width,oc.height);
+  const {x,y,snap} = resolve(rx,ry);
+  if (snap) { drawSnapInd(octx, snap); showBadge(snap.label); }
+  document.getElementById('coords').textContent = `x: ${Math.round(x)}  y: ${Math.round(y)}${snap?' ⊙':''}`;
+
+  if (tool==='pencil' && drawing) {
+    mctx.save(); mctx.strokeStyle=INK; mctx.lineWidth=getW(); mctx.lineCap='round'; mctx.lineJoin='round'; mctx.setLineDash([]);
+    mctx.beginPath(); mctx.moveTo(lastX,lastY); mctx.lineTo(x,y); mctx.stroke(); mctx.restore();
+    lastX=x; lastY=y;
+  } else if (tool==='line' && drawing) {
+    octx.save(); octx.strokeStyle=TEAL; octx.lineWidth=getW(); octx.lineCap='round'; octx.setLineDash([4,4]);
+    octx.beginPath(); octx.moveTo(startX,startY); octx.lineTo(x,y); octx.stroke(); octx.restore();
+    if (snap) drawSnapInd(octx, snap);
+    if (showM()) { const d=d2(startX,startY,x,y).toFixed(1); octx.font="9px 'DM Mono',monospace"; octx.fillStyle=TEAL; octx.fillText(d+'px',(startX+x)/2+4,(startY+y)/2-4); }
+  } else if (tool==='compass' && compassStep===1 && drawing) {
+    const r=d2(compassCx,compassCy,x,y);
+    octx.save(); octx.strokeStyle=TEAL; octx.lineWidth=1.5; octx.setLineDash([4,4]);
+    octx.beginPath(); octx.arc(compassCx,compassCy,r,0,Math.PI*2); octx.stroke(); octx.restore();
+    if (showM()) { octx.font="9px 'DM Mono',monospace"; octx.fillStyle=TEAL; octx.fillText('r='+r.toFixed(0),compassCx+8,compassCy-8); }
+  } else if (tool==='protractor' && protoStep===2 && prP1 && prP2) {
+    octx.save(); octx.strokeStyle=RED+'88'; octx.lineWidth=1.5; octx.setLineDash([]);
+    octx.beginPath(); octx.moveTo(prP1.x,prP1.y); octx.lineTo(x,y); octx.stroke(); octx.restore();
+    const a1=Math.atan2(prP2.y-prP1.y,prP2.x-prP1.x), a2=Math.atan2(y-prP1.y,x-prP1.x);
+    let lo=Math.min(a1,a2), hi=Math.max(a1,a2);
+    if (hi-lo>Math.PI) { const t=lo; lo=hi; hi=t+Math.PI*2; }
+    octx.save(); octx.strokeStyle=RED+'66'; octx.lineWidth=1; octx.setLineDash([]);
+    octx.beginPath(); octx.arc(prP1.x,prP1.y,24,lo,hi); octx.stroke(); octx.restore();
+    if (showM()) { let deg=(hi-lo)*180/Math.PI; if(deg>360)deg-=360; const mid=(lo+hi)/2; octx.font="9px 'DM Mono',monospace"; octx.fillStyle=RED; octx.fillText(deg.toFixed(0)+'°',prP1.x+34*Math.cos(mid)-3,prP1.y+34*Math.sin(mid)+3); }
+  }
+}
+
+function onUp(e) {
+  const [rx,ry]=getRaw(e); const {x,y}=resolve(rx,ry);
+  if (tool==='line' && drawing) {
+    saveH(); mLine(startX,startY,x,y); regSeg(startX,startY,x,y);
+    if (showM()) setStatus(`Line: ${d2(startX,startY,x,y).toFixed(1)}px`);
+  } else if (tool==='compass' && compassStep===1) {
+    const r=d2(compassCx,compassCy,x,y);
+    saveH(); mCirc(compassCx,compassCy,r); mDot(compassCx,compassCy,TEAL);
+    regCirc(compassCx,compassCy,r); regPt(compassCx,compassCy,'');
+    if (showM()) setStatus(`Circle r=${r.toFixed(1)}px`);
+    compassStep=0;
+  }
+  drawing=false; octx.clearRect(0,0,oc.width,oc.height);
+}
+
+// ── Tangible set squares ───────────────────────────────────────────────────
+const ssTools = {
+  ss45:        { type:'ss45',        x:80, y:80,  angle:0, visible:false, el:null },
+  ss30:        { type:'ss30',        x:80, y:80,  angle:0, visible:false, el:null },
+  straightedge:{ type:'straightedge',x:80, y:140, angle:0, visible:false, el:null }
+};
+
+function mSVG(tag, attrs) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);
+  return el;
+}
+
+function renderSS(g, ss) {
+  while (g.firstChild) g.removeChild(g.firstChild);
+  if (!ss.visible) return;
+  const {x,y,angle:a} = ss;
+  const cos=Math.cos(a), sin=Math.sin(a);
+  function pt(lx,ly) { return { x: x+lx*cos-ly*sin, y: y+lx*sin+ly*cos }; }
+
+  if (ss.type==='straightedge') {
+    const W=260, H=22;
+    const cs=[pt(0,0),pt(W,0),pt(W,H),pt(0,H)];
+    g.appendChild(mSVG('polygon',{ points:cs.map(p=>`${p.x},${p.y}`).join(' '), fill:'rgba(14,184,184,0.12)', stroke:TEAL, 'stroke-width':'1.5' }));
+    for (let i=20; i<W; i+=20) {
+      const maj=i%100===0, th=maj?13:6;
+      const p=pt(i,0), q=pt(i,th);
+      g.appendChild(mSVG('line',{ x1:p.x,y1:p.y,x2:q.x,y2:q.y, stroke:TEAL+'88', 'stroke-width':maj?'1':'0.7' }));
+      if (maj) {
+        const tp=pt(i-3,18);
+        const t=mSVG('text',{ x:tp.x,y:tp.y,'font-size':'7',fill:TEAL+'88','font-family':'DM Mono,monospace',transform:`rotate(${a*180/Math.PI},${tp.x},${tp.y})` });
+        t.textContent=i; g.appendChild(t);
+      }
+    }
+    addRotH(g, pt(W+14,H/2), ss, TEAL);
+    addTraceBtn(g, pt(W/2,H+17), ss);
+    return;
+  }
+  if (ss.type==='ss45') {
+    const S=130;
+    const vA=pt(0,0), vB=pt(S,0), vC=pt(0,-S);
+    g.appendChild(mSVG('polygon',{ points:`${vA.x},${vA.y} ${vB.x},${vB.y} ${vC.x},${vC.y}`, fill:'rgba(14,184,184,0.10)', stroke:TEAL, 'stroke-width':'1.8' }));
+    g.appendChild(mSVG('polyline',{ points:`${pt(10,0).x},${pt(10,0).y} ${pt(10,-10).x},${pt(10,-10).y} ${pt(0,-10).x},${pt(0,-10).y}`, fill:'none', stroke:TEAL+'66', 'stroke-width':'1' }));
+    addALbl(g,pt(S-24,8),'45°',a,TEAL); addALbl(g,pt(8,-S+22),'45°',a,TEAL); addALbl(g,pt(22,-10),'90°',a,TEAL);
+    addRotH(g,pt(S+14,-S/2),ss,TEAL); addTraceBtn(g,pt(S/2-18,-S/2),ss);
+    return;
+  }
+  if (ss.type==='ss30') {
+    const B=150, H2=B*Math.sqrt(3)/2;
+    const vA=pt(0,0), vB=pt(B,0), vC=pt(0,-H2);
+    g.appendChild(mSVG('polygon',{ points:`${vA.x},${vA.y} ${vB.x},${vB.y} ${vC.x},${vC.y}`, fill:'rgba(46,170,110,0.12)', stroke:GREEN, 'stroke-width':'1.8' }));
+    g.appendChild(mSVG('polyline',{ points:`${pt(10,0).x},${pt(10,0).y} ${pt(10,-10).x},${pt(10,-10).y} ${pt(0,-10).x},${pt(0,-10).y}`, fill:'none', stroke:GREEN+'66', 'stroke-width':'1' }));
+    addALbl(g,pt(B-30,8),'30°',a,GREEN); addALbl(g,pt(10,-H2+28),'60°',a,GREEN); addALbl(g,pt(22,-10),'90°',a,GREEN);
+    addRotH(g,pt(B+14,-H2/3),ss,GREEN); addTraceBtn(g,pt(B/3,-H2/3),ss);
+    return;
+  }
+}
+
+function addALbl(g,pos,text,a,col) {
+  const t=mSVG('text',{ x:pos.x,y:pos.y,'font-size':'9','font-family':'DM Mono,monospace',fill:col+'cc',transform:`rotate(${a*180/Math.PI},${pos.x},${pos.y})` });
+  t.textContent=text; g.appendChild(t);
+}
+function addRotH(g,pos,ss,col) {
+  const c=mSVG('circle',{ cx:pos.x,cy:pos.y,r:'7',fill:col,stroke:'white','stroke-width':'1.5','fill-opacity':'.75' });
+  c.style.cursor='ew-resize'; c.setAttribute('data-rotate','1'); g.appendChild(c);
+  const t=mSVG('text',{ x:pos.x,y:pos.y+4,'text-anchor':'middle','font-size':'9',fill:'white','pointer-events':'none' });
+  t.textContent='↺'; g.appendChild(t);
+}
+function addTraceBtn(g,pos,ss) {
+  const r=mSVG('rect',{ x:pos.x-18,y:pos.y-8,width:'36',height:'14',rx:'2',fill:TEAL,stroke:'none','fill-opacity':'.85' });
+  r.style.cursor='pointer'; r.setAttribute('data-trace','1'); g.appendChild(r);
+  const t=mSVG('text',{ x:pos.x,y:pos.y+4,'text-anchor':'middle','font-size':'8',fill:'white','font-family':'DM Mono,monospace','pointer-events':'none' });
+  t.textContent='Trace'; g.appendChild(t);
+}
+
+let dragState = null;
+function buildSSElements() {
+  Object.values(ssTools).forEach(ss => {
+    if (ss.el) ss.el.remove();
+    ss.el = mSVG('g', { class:'draggable' });
+    toolSvg.appendChild(ss.el);
+    renderSS(ss.el, ss);
+    ss.el.addEventListener('mousedown', e => {
+      if (!ss.visible) return; e.stopPropagation();
+      const isTr  = e.target.getAttribute('data-trace');
+      const isRot = e.target.getAttribute('data-rotate');
+      if (isTr)  { traceSS(ss); return; }
+      const svgR = toolSvg.getBoundingClientRect();
+      const mx=e.clientX-svgR.left, my=e.clientY-svgR.top;
+      dragState = isRot
+        ? { mode:'rotate', ss, startAngle:ss.angle }
+        : { mode:'drag',   ss, offX:mx-ss.x, offY:my-ss.y };
+      e.preventDefault();
+    });
+  });
+}
+
+toolSvg.addEventListener('mousemove', e => {
+  if (!dragState) return;
+  const svgR=toolSvg.getBoundingClientRect();
+  const mx=e.clientX-svgR.left, my=e.clientY-svgR.top;
+  if (dragState.mode==='drag') {
+    dragState.ss.x = mx - dragState.offX;
+    dragState.ss.y = my - dragState.offY;
+    if (document.getElementById('ss-snap').checked && dragState.ss.type!=='straightedge') {
+      const se=ssTools.straightedge;
+      if (se.visible) {
+        const dx=dragState.ss.x-se.x, dy=dragState.ss.y-se.y;
+        const cos=Math.cos(se.angle), sin=Math.sin(se.angle);
+        if (Math.abs(-dx*sin+dy*cos) < 30) dragState.ss.angle = se.angle;
+      }
+    }
+  } else {
+    dragState.ss.angle = Math.atan2(my-dragState.ss.y, mx-dragState.ss.x);
+    if (document.getElementById('ss-snap').checked && dragState.ss.type!=='straightedge') {
+      const se=ssTools.straightedge;
+      if (se.visible) {
+        const diff=(dragState.ss.angle-se.angle) % Math.PI;
+        for (const s of [0, Math.PI/2, -Math.PI/2])
+          if (Math.abs(diff-s) < 0.15) { dragState.ss.angle=se.angle+s; break; }
+      }
+    }
+  }
+  renderSS(dragState.ss.el, dragState.ss);
+});
+toolSvg.addEventListener('mouseup',    () => { dragState=null; });
+toolSvg.addEventListener('mouseleave', () => { dragState=null; });
+
+function traceSS(ss) {
+  saveH();
+  const {x,y,angle:a}=ss; const cos=Math.cos(a), sin=Math.sin(a);
+  function pt(lx,ly) { return { x: x+lx*cos-ly*sin, y: y+lx*sin+ly*cos }; }
+  if (ss.type==='straightedge') {
+    const p1=pt(0,1), p2=pt(260,1);
+    mLine(p1.x,p1.y,p2.x,p2.y,INK,getW(),getLS()); regSeg(p1.x,p1.y,p2.x,p2.y);
+    setStatus('Straight edge traced onto canvas'); return;
+  }
+  if (ss.type==='ss45') {
+    const S=130, vA=pt(0,0), vB=pt(S,0), vC=pt(0,-S);
+    [[vA,vB],[vA,vC],[vB,vC]].forEach(([p,q]) => { mLine(p.x,p.y,q.x,q.y,TEAL,getW(),getLS()); regSeg(p.x,p.y,q.x,q.y); });
+    setStatus('45-45-90 set square traced'); return;
+  }
+  if (ss.type==='ss30') {
+    const B=150, H2=B*Math.sqrt(3)/2, vA=pt(0,0), vB=pt(B,0), vC=pt(0,-H2);
+    [[vA,vB],[vA,vC],[vB,vC]].forEach(([p,q]) => { mLine(p.x,p.y,q.x,q.y,GREEN,getW(),getLS()); regSeg(p.x,p.y,q.x,q.y); });
+    setStatus('30-60-90 set square traced'); return;
+  }
+}
+
+function toggleSS(type) {
+  const ss=ssTools[type]; ss.visible=!ss.visible;
+  if (ss.visible) {
+    ss.x=wrap.clientWidth/2-80; ss.y=wrap.clientHeight/2-60; ss.angle=0;
+    document.getElementById('btn-'+type).classList.add('active');
+    document.getElementById('ss-snap-label').style.display='flex';
+    setStatus(`${type} placed — drag body to move, ↺ handle to rotate, Trace to draw edge`);
+  } else {
+    document.getElementById('btn-'+type).classList.remove('active');
+    if (!ssTools.ss45.visible && !ssTools.ss30.visible)
+      document.getElementById('ss-snap-label').style.display='none';
+  }
+  renderSS(ss.el, ss);
+}
+
+// ── Export PNG ─────────────────────────────────────────────────────────────
+function exportPNG() {
+  const exp=document.createElement('canvas');
+  exp.width=mc.width; exp.height=mc.height;
+  const ctx=exp.getContext('2d');
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,exp.width,exp.height);
+  ctx.strokeStyle='rgba(14,184,184,0.07)'; ctx.lineWidth=1;
+  for (let x=0; x<exp.width; x+=20)  { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,exp.height); ctx.stroke(); }
+  for (let y=0; y<exp.height; y+=20) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(exp.width,y); ctx.stroke(); }
+  ctx.drawImage(mc,0,0);
+  // Watermark
+  ctx.save(); ctx.globalAlpha=0.13;
+  ctx.font=`700 16px 'Spectral',serif`; ctx.fillStyle=TEAL;
+  const wm="O'Dea Mathematics", tw=ctx.measureText(wm).width;
+  ctx.fillText(wm, exp.width/2-tw/2, exp.height-28);
+  ctx.font=`9px 'DM Mono',monospace`; ctx.fillStyle=INK;
+  const sm='GEOMETRY SET', sw=ctx.measureText(sm).width;
+  ctx.fillText(sm, exp.width/2-sw/2, exp.height-14);
+  ctx.strokeStyle=TEAL; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(exp.width/2-50,exp.height-36); ctx.lineTo(exp.width/2+50,exp.height-36); ctx.stroke();
+  ctx.restore();
+  const a=document.createElement('a'); a.download='odea-geometry.png'; a.href=exp.toDataURL('image/png'); a.click();
+  setStatus("Drawing exported as PNG with O'Dea Mathematics watermark");
+}
+
+// ── Constructions ──────────────────────────────────────────────────────────
+function runConstruction(type) {
+  saveH();
+  const w=mc.width, h=mc.height, cx=Math.round(w/2)-40, cy=Math.round(h/2);
+
+  if (type==='bisect-segment') {
+    const x1=cx-90,y1=cy,x2=cx+90,y2=cy;
+    mLine(x1,y1,x2,y2,INK,1.5,'solid'); mPt(x1,y1,'A'); mPt(x2,y2,'B');
+    regSeg(x1,y1,x2,y2); regPt(x1,y1,'A'); regPt(x2,y2,'B');
+    const R2=110, iy=Math.sqrt(R2*R2-90*90);
+    mArc(x1,y1,R2,-Math.PI/4,Math.PI/4,CONSTR,1,'solid');
+    mArc(x1,y1,R2,Math.PI*3/4,Math.PI*5/4,CONSTR,1,'solid');
+    mArc(x2,y2,R2,Math.PI*3/4,Math.PI*5/4,CONSTR,1,'solid');
+    mArc(x2,y2,R2,-Math.PI/4,Math.PI/4,CONSTR,1,'solid');
+    regCirc(x1,y1,R2); regCirc(x2,y2,R2);
+    mDot(cx,cy-iy,TEAL,2.5); mDot(cx,cy+iy,TEAL,2.5);
+    mLine(cx,cy-iy-20,cx,cy+iy+20,TEAL,1.2,'solid');
+    mDot(cx,cy,TEAL,3.5); mLbl(cx+6,cy-4,'M',TEAL,13);
+    regSeg(cx,cy-iy-20,cx,cy+iy+20); regPt(cx,cy,'M');
+    setStatus('Perpendicular bisector of AB — snap targets at A, B, M and arc intersections');
+  }
+  else if (type==='bisect-angle') {
+    const vx=cx, vy=cy+60, len=110;
+    const r1x=vx+len, r1y=vy;
+    const r2x=vx+len*Math.cos(Math.PI/3), r2y=vy-len*Math.sin(Math.PI/3);
+    mLine(vx,vy,r1x,r1y,INK,1.5); mLine(vx,vy,r2x,r2y,INK,1.5); mPt(vx,vy,'V');
+    regSeg(vx,vy,r1x,r1y); regSeg(vx,vy,r2x,r2y); regPt(vx,vy,'V');
+    const ra=50; mArc(vx,vy,ra,0,-Math.PI/3,CONSTR,1,'solid'); regCirc(vx,vy,ra);
+    const p1x=vx+ra,p1y=vy, p2x=vx+ra*Math.cos(Math.PI/3),p2y=vy-ra*Math.sin(Math.PI/3);
+    mArc(p1x,p1y,45,Math.PI/6,Math.PI*2/3,CONSTR,1,'solid');
+    mArc(p2x,p2y,45,-Math.PI/6,Math.PI/3,CONSTR,1,'solid');
+    regCirc(p1x,p1y,45); regCirc(p2x,p2y,45);
+    const bmid=Math.PI/6;
+    mLine(vx,vy,vx+len*1.2*Math.cos(bmid),vy-len*1.2*Math.sin(bmid),TEAL,1.2,'solid');
+    regSeg(vx,vy,vx+len*1.2*Math.cos(bmid),vy-len*1.2*Math.sin(bmid));
+    mArc(vx,vy,28,0,-bmid,RED,0.8,'solid'); mArc(vx,vy,28,-bmid,-Math.PI/3,RED,0.8,'solid');
+    mTxt(vx+38,vy-6,'30°',RED,10); mTxt(vx+28,vy-20,'30°',RED,10);
+    setStatus('Angle bisector — snap to vertex V and all arc intersections');
+  }
+  else if (type==='perpendicular') {
+    const lx1=cx-110,ly=cy+30,lx2=cx+110,px=cx-20;
+    mLine(lx1,ly,lx2,ly,INK,1.5); mPt(px,cy-50,'P');
+    mLine(px,cy-50,px,ly+2,TEAL,1,'dashed');
+    regSeg(lx1,ly,lx2,ly); regPt(px,cy-50,'P'); regSeg(px,cy-50,px,ly);
+    const rp=70, dy2=cy-50-ly, dx2=Math.sqrt(rp*rp-dy2*dy2);
+    mArc(px,cy-50,rp,-Math.PI/6,Math.PI+Math.PI/6,CONSTR,1,'solid'); regCirc(px,cy-50,rp);
+    mDot(px-dx2,ly,TEAL,2.5); mDot(px+dx2,ly,TEAL,2.5);
+    regPt(px-dx2,ly,''); regPt(px+dx2,ly,'');
+    mSq(px,ly,1,0,10,TEAL,1); mDot(px,ly,TEAL,3); regPt(px,ly,'');
+    setStatus('Perpendicular from P — foot is a snap target');
+  }
+  else if (type==='parallel') {
+    const ly1=cy+50, ly2=cy-30;
+    mLine(cx-110,ly1,cx+110,ly1,INK,1.5); mLbl(cx+94,ly1+14,'ℓ',INK,13);
+    mPt(cx-40,cy-60,'P'); mLine(cx-40,cy-70,cx,ly1+20,CONSTR,1,'dashed');
+    mLine(cx-130,ly2,cx+70,ly2,TEAL,1.5,'solid'); mLbl(cx+55,ly2+14,'ℓ\'',TEAL,13);
+    regSeg(cx-110,ly1,cx+110,ly1); regSeg(cx-130,ly2,cx+70,ly2); regPt(cx-40,cy-60,'P');
+    mArc(cx-40,cy-60,18,0,-Math.PI/4,RED,1.2,'solid');
+    mArc(cx-20,ly1,18,0,-Math.PI/4,RED,1.2,'solid');
+    mTxt(cx-10,cy-50,'α',RED,11); mTxt(cx,ly1-8,'α',RED,11);
+    setStatus('Parallel lines — corresponding angles α are equal');
+  }
+  else if (type==='triangle-in-circle') {
+    const r=90; mCirc(cx,cy,r,INK,1.5,'solid'); mDot(cx,cy,TEAL,2.5);
+    regCirc(cx,cy,r); regPt(cx,cy,'O');
+    const pts=[];
+    for (let i=0;i<3;i++) { const a=-Math.PI/2+i*Math.PI*2/3; pts.push({ x:Math.round(cx+r*Math.cos(a)), y:Math.round(cy+r*Math.sin(a)) }); }
+    for (let i=0;i<3;i++) { mLine(pts[i].x,pts[i].y,pts[(i+1)%3].x,pts[(i+1)%3].y,TEAL,1.5,'solid'); regSeg(pts[i].x,pts[i].y,pts[(i+1)%3].x,pts[(i+1)%3].y); }
+    pts.forEach((p,i) => { mPt(p.x,p.y,['A','B','C'][i]); regPt(p.x,p.y,['A','B','C'][i]); });
+    pts.forEach(p => mLine(cx,cy,p.x,p.y,CONSTR,0.8,'dashed'));
+    setStatus('Equilateral triangle inscribed — snap at A, B, C and centre O');
+  }
+  else if (type==='square-in-circle') {
+    const r=90; mCirc(cx,cy,r,INK,1.5,'solid'); mDot(cx,cy,TEAL,2.5);
+    regCirc(cx,cy,r); regPt(cx,cy,'O');
+    const pts=[];
+    for (let i=0;i<4;i++) { const a=-Math.PI/4+i*Math.PI/2; pts.push({ x:Math.round(cx+r*Math.cos(a)), y:Math.round(cy+r*Math.sin(a)) }); }
+    for (let i=0;i<4;i++) { mLine(pts[i].x,pts[i].y,pts[(i+1)%4].x,pts[(i+1)%4].y,TEAL,1.5,'solid'); regSeg(pts[i].x,pts[i].y,pts[(i+1)%4].x,pts[(i+1)%4].y); }
+    pts.forEach((p,i) => { mPt(p.x,p.y,['A','B','C','D'][i]); regPt(p.x,p.y,['A','B','C','D'][i]); });
+    mLine(pts[0].x,pts[0].y,pts[2].x,pts[2].y,CONSTR,0.8,'dashed');
+    mLine(pts[1].x,pts[1].y,pts[3].x,pts[3].y,CONSTR,0.8,'dashed');
+    regSeg(pts[0].x,pts[0].y,pts[2].x,pts[2].y); regSeg(pts[1].x,pts[1].y,pts[3].x,pts[3].y);
+    mSq(cx,cy,1,0,10,TEAL,0.8);
+    setStatus('Square inscribed — snap at A–D, centre O and diagonal intersection');
+  }
+  else if (type==='tangents') {
+    const r=70, ex=cx+170, ey=cy;
+    mCirc(cx,cy,r,INK,1.5,'solid'); mPt(cx,cy,'O'); mPt(ex,ey,'P',RED);
+    regCirc(cx,cy,r); regPt(cx,cy,'O'); regPt(ex,ey,'P');
+    const dd=d2(cx,cy,ex,ey), tlen=Math.sqrt(dd*dd-r*r), angle=Math.asin(r/dd);
+    const ang=Math.atan2(cy-ey,cx-ex);
+    const T1x=ex+tlen*Math.cos(ang+angle), T1y=ey+tlen*Math.sin(ang+angle);
+    const T2x=ex+tlen*Math.cos(ang-angle), T2y=ey+tlen*Math.sin(ang-angle);
+    mArc((cx+ex)/2,(cy+ey)/2,dd/2,Math.PI,Math.PI*2,CONSTR,0.8,'dashed');
+    regCirc((cx+ex)/2,(cy+ey)/2,dd/2);
+    mLine(cx,cy,T1x,T1y,CONSTR,0.8,'dashed'); mLine(cx,cy,T2x,T2y,CONSTR,0.8,'dashed');
+    mLine(ex,ey,T1x,T1y,TEAL,1.5,'solid');    mLine(ex,ey,T2x,T2y,TEAL,1.5,'solid');
+    mSq(T1x,T1y,T1x-cx,T1y-cy,9,TEAL,0.9);   mSq(T2x,T2y,T2x-cx,T2y-cy,9,TEAL,0.9);
+    mPt(T1x,T1y,'T₁'); mPt(T2x,T2y,'T₂');
+    regPt(T1x,T1y,'T₁'); regPt(T2x,T2y,'T₂');
+    regSeg(ex,ey,T1x,T1y); regSeg(ex,ey,T2x,T2y);
+    regSeg(cx,cy,T1x,T1y); regSeg(cx,cy,T2x,T2y);
+    mTxt(ex-8,ey-12,'PT₁ = PT₂',RED,10);
+    setStatus('Tangents from P — snap at O, P, T₁, T₂ and all intersections');
+  }
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+document.getElementById('stroke-width').addEventListener('input', function() {
+  document.getElementById('sw-val').textContent = this.value;
+});
+buildSSElements();
+</script>
+</body>
+</html>
